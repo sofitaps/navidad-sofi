@@ -159,6 +159,8 @@ body.escribiendo .s-cuerpo{animation-duration:6s}
 @keyframes planoAtras{from{opacity:0;transform:translateX(-30px)}to{opacity:1;transform:none}}
 .plano-sale{position:absolute;left:12px;right:12px;pointer-events:none;animation:sale .22s ease forwards}
 .plano-sale.sale-atras{animation-name:saleAtras}
+.card.plano-sale{animation:sale .22s ease forwards}
+.card.plano-sale.sale-atras{animation-name:saleAtras}
 .plano-sale.full{position:fixed;left:0;right:0}
 @keyframes sale{to{opacity:0;transform:translateX(-22px)}}
 @keyframes saleAtras{to{opacity:0;transform:translateX(22px)}}
@@ -861,7 +863,8 @@ h2{margin:.15em 0 .45em}
 .card:not(.full) .tit{gap:0}
 
 /* ===== D11: si una pregunta no entra, se compacta sola (sin scroll) ===== */
-body.midiendo *{animation:none!important;transition:none!important}
+/* al medir solo se frenan las animaciones de la pantalla nueva: apagarlas en todo el sitio las reiniciaba (zócalo, conductora, tarjeta que sale) y se veía como un destello */
+body.midiendo .card:not(.plano-sale),body.midiendo .card:not(.plano-sale) *{animation:none!important;transition:none!important}
 .card.fit1 .gc{margin-bottom:6px}
 .card.fit1 .hint{margin:.1em 0 .3em}
 .card.fit1 .chips.stickers,.card.fit1 .opts.chico,.card.fit1 .opts{gap:6px;margin-top:6px}
@@ -916,6 +919,9 @@ body.compacto .ticker{display:none}
 .card.fit3 h2{margin:.1em 0 .25em}
 /* Compu: las pantallas completas se quedan dentro de la columna central */
 @media (min-width:761px){.panel.full,.plano-sale.full{left:calc(50% - 380px);right:calc(50% - 380px)}}
+/* La pantalla completa que sale también se desvanece (antes seguía visible y desaparecía de golpe) */
+.panel.full.plano-sale{animation:sale .22s ease forwards}
+.panel.full.plano-sale.sale-atras{animation-name:saleAtras}
 </style>
 </head>
 <body>
@@ -1181,11 +1187,11 @@ function chispas(el, px, py) {
     an.onfinish = () => e.remove();
   }
 }
-function ajustarPregunta() {
-  const st = $('#stage'), c = st && st.querySelector('.card');
+function ajustarPregunta(inicial) {
+  const st = $('#stage'), c = st && st.querySelector('.card:not(.plano-sale)');
   if (!c || c.classList.contains('full') || c.classList.contains('hero')) return;
   const b = document.body;
-  b.classList.add('midiendo');
+  if (inicial) b.classList.add('midiendo');   // solo al armar la pantalla: apagar y prender animaciones después la haría parpadear
   c.classList.remove('fit1', 'fit2', 'fit3'); b.classList.remove('compacto');
   const sobra = () => st.scrollHeight - st.clientHeight > 1;
   if (sobra()) { c.classList.add('fit1');
@@ -1193,9 +1199,10 @@ function ajustarPregunta() {
       if (sobra()) { c.classList.add('fit2');
         if (sobra()) c.classList.add('fit3'); } } }
   void st.offsetHeight;
-  b.classList.remove('midiendo');
+  if (inicial) b.classList.remove('midiendo');
 }
-window.addEventListener('resize', () => ajustarPregunta());
+let _rz = null;
+window.addEventListener('resize', () => { clearTimeout(_rz); _rz = setTimeout(() => { const c = $('#stage .card:not(.plano-sale)'); if (c && !c.classList.contains('entrando')) ajustarPregunta(false); }, 180); });
 function elegir(a) { return a[Math.floor(Math.random() * a.length)]; }
 
 // Cambio de plano: el que sale se desvanece y se corre un poco; el que entra viene del otro lado
@@ -1203,10 +1210,10 @@ function montar(el) {
   const s = $('#stage');
   const viejos = [].slice.call(s.querySelectorAll('.plano-sale'));
   viejos.forEach(v => v.remove());
-  const old = s.querySelector('.card');
+  const old = s.querySelector('.card:not(.plano-sale)');
   if (old && !reduce) {
     const top = old.offsetTop;
-    old.classList.remove('card'); old.classList.add('plano-sale');
+    old.classList.add('plano-sale');   // conserva .card: si no, al salir pierde estilos y pega un salto
     if (el.classList.contains('back')) old.classList.add('sale-atras');
     if (!old.classList.contains('full')) old.style.top = top + 'px';
     setTimeout(() => old.remove(), 240);
@@ -1571,10 +1578,9 @@ function render(dir) {
   if (q.seccion !== secPrev && dir > 0 && !reduce) {
     if (ocupado) return;
     ocupado = true; cortina('logo', SECCIONES[q.seccion]);
-    setTimeout(() => { ocupado = false; renderReal(dir, true); }, 500);
+    setTimeout(() => { ocupado = false; renderReal(dir, true); }, 460);
     return;
   }
-  if (dir !== 0 && !reduce) cortina('rapida');
   renderReal(dir, false);
 }
 function renderReal(dir, segmentoNuevo) {
@@ -1615,7 +1621,7 @@ function renderReal(dir, segmentoNuevo) {
     derecha));
 
   montar(card);
-  ajustarPregunta();
+  ajustarPregunta(true);
   if (!reduce) { card.classList.add('entrando'); setTimeout(() => card.classList.remove('entrando'), 1100); }
   if (q.host) decir(q.host);
   const escribe = ['text', 'paragraph', 'lista'].includes(q.tipo);
@@ -1831,7 +1837,7 @@ function vacia(q) {
 }
 function validar(q) {
   if (q.req && vacia(q)) {
-    const card = $('#stage .card'); const e = $('#err');
+    const card = $('#stage .card:not(.plano-sale)'); const e = $('#err');
     if (e) e.textContent = elegir(['Falta completar este campo 🙈', 'Este campo es obligatorio. Sin esto no seguimos 🙈']);
     if (card && !reduce) { card.classList.remove('shake'); void card.offsetWidth; card.classList.add('shake'); }
     limpiarHostT(); expresion('pilla'); saltar(); decir('Ese campo es obligatorio. El jurado de honor lo está mirando.');
@@ -1840,6 +1846,7 @@ function validar(q) {
   return true;
 }
 function irSiguiente() {
+  if (ocupado) return;
   if (alSalir) alSalir();
   const lista = visible(), i = lista.findIndex(q => q.key === cur), q = lista[i];
   if (!q || !validar(q)) return;
@@ -1850,6 +1857,7 @@ function irSiguiente() {
   cur = sig.key; render(1);
 }
 function irAtras() {
+  if (ocupado) return;
   const lista = visible(); let i = lista.findIndex(q => q.key === cur);
   while (i > 0 && lista[i - 1].auto) i--;
   if (i > 0) { cur = lista[i - 1].key; limpiarHostT(); render(-1); }
