@@ -1132,7 +1132,7 @@ const PREGUNTAS = [
     opciones:[SEGUIR_SI, SEGUIR_NO] },
   // --- Expediente
   { key:'sueno', seccion:'expediente', tipo:'paragraph', host:'Tomate tu tiempo. Arrancamos con un sueño.', titulo:'Mi mayor sueño es…' },
-  { key:'animal', iconos:['🦁','🐶','🐱','🦉','🐧','🦥','🦦','🐙','🦈','🐸','🦆','🐢','🦒','🦔','🐘','🦩','🐝','🦊','🐒','🦜','🐄','🦫'], seccion:'expediente', tipo:'choice', estilo:'tarjetas chico', muestra:8, conTexto:'¿Por qué? (o elegí otro animal)', host:'Si fueras un animal. Te muestro algunos al azar.', titulo:'Si pudiera ser un animal, sería…', opciones:['León','Perro','Gato','Búho','Pingüino','Perezoso','Nutria','Pulpo','Tiburón','Sapo','Pato','Tortuga','Jirafa','Erizo','Elefante','Flamenco','Abeja','Zorro','Mono','Loro','Vaca','Castor'] },
+  { key:'animal', combina:true, iconos:['🦁','🐶','🐱','🦉','🐧','🦥','🦦','🐙','🦈','🐸','🦆','🐢','🦒','🦔','🐘','🦩','🐝','🦊','🐒','🦜','🐄','🦫'], seccion:'expediente', tipo:'choice', estilo:'tarjetas chico', muestra:8, conTexto:'¿Por qué? (o elegí otro animal)', host:'Si fueras un animal. Te muestro algunos al azar.', titulo:'Si pudiera ser un animal, sería…', opciones:['León','Perro','Gato','Búho','Pingüino','Perezoso','Nutria','Pulpo','Tiburón','Sapo','Pato','Tortuga','Jirafa','Erizo','Elefante','Flamenco','Abeja','Zorro','Mono','Loro','Vaca','Castor'] },
   { key:'talento', chapita:'🎭 ¡Hola! Mi talento oculto es…', seccion:'expediente', tipo:'text', host:'Todos tenemos un talento escondido. Soltalo.', titulo:'Mi talento oculto es…' },
   { key:'superpoder', iconos:['🦸','🫥','⏸️','🧠','🌀','🍰'], seccion:'expediente', tipo:'choice', estilo:'tarjetas', conTexto:'¿Otro? Inventá el tuyo', host:'Pedido especial: un superpoder para este año.', titulo:'El superpoder que te pido este año es…', opciones:['Volar','Hacerme invisible','Parar el tiempo','Leer mentes','Teletransporte','Un día de 30 horas'] },
   { key:'millon', emojis:['✈️','🍽️','🎉','🎁','🏦','🙈','✍️'], seccion:'expediente', tipo:'reparto', total:10, host:'Te sacaste la lotería. ¿En qué lo gastás?', titulo:'Si me ganara la lotería…', hint:'Repartí tus 10 billetes.', items:[['Viajar'],['Comer rico'],['Fiesta'],['Regalos'],['Ahorrar'],['Cosas secretas'],['Otro',true]] },
@@ -1758,6 +1758,8 @@ function cuerpo(q, ultima) {
   }
   if (q.tipo === 'choice') {
     const box = h('div', { class: 'opts ' + (q.estilo || ''), role: 'group' });
+    const exclusivo = !!q.conTexto && !q.combina;   // "otro" reemplaza a las opciones (salvo cuando el texto es un agregado, como el porqué del animal)
+    let tx = null;
     let orden = q.opciones.map((_, i) => i);
     if (q.muestra) {
       const mk = '__m_' + q.key; let m = answers[mk];
@@ -1771,10 +1773,12 @@ function cuerpo(q, ultima) {
     orden.forEach(ix => { const op = q.opciones[ix];
       const b = h('button', { type: 'button', class: 'opt', 'aria-pressed': String(answers[q.key] === op) }, ...(q.iconos ? [h('span', { class: 'ic', 'aria-hidden': 'true' }, q.iconos[ix]), h('span', null, op)] : [op]));
       b.addEventListener('click', () => {
-        answers[q.key] = op;
-        [].forEach.call(box.children, x => x.setAttribute('aria-pressed', String(x === b)));
+        const yaEstaba = answers[q.key] === op && q.key !== 'seguir';
+        if (yaEstaba) delete answers[q.key]; else answers[q.key] = op;
+        [].forEach.call(box.children, x => x.setAttribute('aria-pressed', String(!yaEstaba && x === b)));
+        if (!yaEstaba && exclusivo && tx) { tx.value = ''; delete answers[q.key + '_txt']; }   // elegir una opción borra lo escrito
         guardar();
-        reaccionar();
+        if (!yaEstaba) reaccionar();
         // solo la pregunta "¿carta o paso?" avanza sola: sus opciones son los botones
         if (q.key === 'seguir') setTimeout(() => { if (cur === q.key) irSiguiente(); }, 380);
       });
@@ -1783,7 +1787,12 @@ function cuerpo(q, ultima) {
     if (q.conTexto) {
       const t = h('input', { type: 'text', maxlength: 160, placeholder: q.conTexto, 'aria-label': q.conTexto });
       t.value = answers[q.key + '_txt'] || '';
-      t.addEventListener('input', () => { answers[q.key + '_txt'] = t.value; guardar(); });
+      tx = t;
+      t.addEventListener('input', () => {
+        answers[q.key + '_txt'] = t.value;
+        if (exclusivo && t.value.trim() && answers[q.key] != null) { delete answers[q.key]; [].forEach.call(box.children, x => x.setAttribute('aria-pressed', 'false')); }   // escribir saca la opción elegida
+        guardar();
+      });
       t.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); irSiguiente(); } });
       return h('div', null, box, t);
     }
@@ -1794,10 +1803,11 @@ function cuerpo(q, ultima) {
     for (let n = 1; n <= 5; n++) {
       const b = h('button', { type: 'button', class: 'opt', 'aria-pressed': String(answers[q.key] === n), 'aria-label': String(n) }, ...(q.emojis ? [h('span', { class: 'se em', 'aria-hidden': 'true' }, q.emojis[n - 1]), h('span', { class: 'sn' }, String(n))] : [String(n)]));
       b.addEventListener('click', () => {
-        answers[q.key] = n;
-        [].forEach.call(box.children, x => x.setAttribute('aria-pressed', String(x === b)));
+        const yaEstaba = answers[q.key] === n;
+        if (yaEstaba) delete answers[q.key]; else answers[q.key] = n;
+        [].forEach.call(box.children, x => x.setAttribute('aria-pressed', String(!yaEstaba && x === b)));
         guardar();
-        reaccionar(n >= 4 ? elegir(['¡Eso es actitud!', 'Anotado. Cuidado con este.']) : null, n >= 4 ? 'fiesta' : 'guino');
+        if (!yaEstaba) reaccionar(n >= 4 ? elegir(['¡Eso es actitud!', 'Anotado. Cuidado con este.']) : null, n >= 4 ? 'fiesta' : 'guino');
       });
       box.append(b);
     }
@@ -1832,6 +1842,7 @@ function vacia(q) {
   const v = answers[q.key];
   if (q.tipo === 'multi') return !(v && v.length) && !String(answers[q.key + '_otro'] || '').trim();
   if (q.tipo === 'scale') return v == null;
+  if (q.tipo === 'choice' && q.conTexto && String(answers[q.key + '_txt'] || '').trim()) return false;
   if (Array.isArray(v)) return v.length === 0;
   return v == null || String(v).trim() === '';
 }
