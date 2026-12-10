@@ -15,10 +15,17 @@ Es un solo archivo, `index.html`, pensado para el celular.
 
 ## Dónde llegan las respuestas
 
-Por ahora la encuesta está en **modo demo**: no guarda nada. Para que guarde en una planilla de Google,
-hay que pegar la URL de la app web de Apps Script en `CONFIG.ENDPOINT`, cerca del principio del script
-de `index.html`. El despliegue tiene que quedar con acceso "Cualquiera".
-Antes de mandar los links, hacé un envío de prueba y mirá la planilla.
+Mientras `CONFIG.ENDPOINT` esté vacío, la encuesta está en **modo demo**: no guarda nada.
+Para que guarde en una planilla de Google:
+
+1. Abrí una planilla nueva de [Google Sheets](https://sheets.new).
+2. Extensiones → Apps Script. Borrá lo que haya, pegá todo el contenido de `Code.gs` y guardá.
+3. Implementar → Nueva implementación → tipo "Aplicación web", con "Ejecutar como: yo" y "Quién tiene acceso: cualquiera". Autorizá los permisos.
+4. Copiá la URL que termina en `/exec`. Si la abrís en el navegador tiene que decir `"ok":true`.
+5. Pegala en `CONFIG.ENDPOINT`, cerca del principio del script de `index.html`, y subí el cambio.
+6. Hacé un envío de prueba y mirá que aparezca una fila nueva en la hoja "Respuestas".
+
+Si más adelante cambiás `Code.gs`, hay que hacer Implementar → Administrar implementaciones → editar → "Nueva versión".
 
 ## Qué se cambia a mano
 
