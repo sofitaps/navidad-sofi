@@ -15,8 +15,8 @@ Es un solo archivo, `index.html`, pensado para el celular.
 
 ## Dónde llegan las respuestas
 
-Mientras `CONFIG.ENDPOINT` esté vacío, la encuesta está en **modo demo**: no guarda nada.
-Para que guarde en una planilla de Google:
+La encuesta ya apunta a la planilla (`CONFIG.ENDPOINT`). Si ese valor se vacía, vuelve al **modo demo** y no guarda nada.
+Para armarlo de cero o con otra planilla:
 
 1. Abrí una planilla nueva de [Google Sheets](https://sheets.new).
 2. Extensiones → Apps Script. Borrá lo que haya, pegá todo el contenido de `Code.gs` y guardá.
