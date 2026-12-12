@@ -27,6 +27,18 @@ Para armarlo de cero o con otra planilla:
 
 Si más adelante cambiás `Code.gs`, hay que hacer Implementar → Administrar implementaciones → editar → "Nueva versión".
 
+## Plan B: formulario de Google
+
+Para quien no pueda abrir la página, `CrearFormulario.gs` arma un formulario de Google con las mismas preguntas
+y manda las respuestas a una pestaña de la misma planilla.
+
+1. En la planilla: Extensiones → Apps Script.
+2. Al lado de "Archivos" tocá + → Secuencia de comandos, llamala `CrearFormulario` y pegá el contenido del archivo.
+3. Elegí la función `crearFormulario` y tocá Ejecutar (aceptá los permisos).
+4. En la pestaña nueva "Formulario" de la planilla quedan el link para compartir y el de edición.
+
+No hace falta volver a implementar la aplicación web.
+
 ## Qué se cambia a mano
 
 Todo está al principio del script: `CONFIG` (endpoint, WhatsApp, lista de invitados), `TEXTOS`,
